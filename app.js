@@ -240,8 +240,50 @@ class Component extends DCLogic {
 }
 
 (function () {
+  var KEY = 'astro-prototype-state';
+  var KEEP = ['screen', 'step', 'name', 'date', 'time', 'timeUnknown', 'place', 'lenses', 'tone', 'tab', 'sub', 'dayIdx', 'friendOpen', 'tarotFlipped', 'spread', 'spreadShown', 'journal', 'more', 'free', 'premium', 'plan'];
   var q = new URLSearchParams(location.search);
   var props = { frame: q.get('frame') || 'Deep blue' };
   if (q.get('start')) props.start = q.get('start');
-  window.astro = DC.mount(document.getElementById('tpl'), Component, props, document.getElementById('app'));
+
+  // Remember where you are, so a refresh (or an update) picks up where you left off.
+  class Saved extends Component {
+    constructor(p) {
+      super(p);
+      if (!p.start) {
+        try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) Object.assign(this.state, saved); } catch (e) {}
+      }
+    }
+    componentDidUpdate(pp, ps) {
+      super.componentDidUpdate(pp, ps);
+      var out = {}, st = this.state;
+      KEEP.forEach(function (k) { out[k] = st[k]; });
+      if (st.screen === 'app' && st.more && (st.more === 'palm' || st.more === 'face')) out.more = st.more;
+      try { localStorage.setItem(KEY, JSON.stringify(out)); } catch (e) {}
+    }
+  }
+  window.astro = DC.mount(document.getElementById('tpl'), Saved, props, document.getElementById('app'));
+
+  // Auto-refresh: when a newer version is pushed, reload into it.
+  var current = window.ASTRO_VERSION, pending = null;
+  function typing() { var a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'); }
+  function go(v) {
+    if (typing()) { pending = v; return; }
+    var u = new URLSearchParams(location.search);
+    u.set('v', v); u.delete('start');
+    location.replace(location.pathname + '?' + u.toString());
+  }
+  function check() {
+    if (document.hidden) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.v && current && j.v !== current) go(j.v); })
+      .catch(function () {});
+  }
+  setInterval(check, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  window.addEventListener('focus', check);
+  window.addEventListener('pageshow', check);
+  document.addEventListener('focusout', function () { if (pending) setTimeout(function () { if (pending && !typing()) go(pending); }, 300); });
+  setTimeout(check, 3000);
 })();

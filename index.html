@@ -33,7 +33,7 @@ input,textarea{font:inherit;color:inherit;background:transparent;border:0;outlin
 @media (prefers-reduced-motion:reduce){.spin,.dot,.fade{animation:none}}
 </style>
 <style>
-:root{--top:54px;--bot:30px;--z:1;--dz:1}
+:root{--top:54px;--bot:30px;--dz:1;--vh:100vh}
 html,body{margin:0;min-height:100%;background:#e4e3de;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
 #app{display:flex;justify-content:center;margin-top:8px}
@@ -45,10 +45,15 @@ html.phone,html.phone body{background:#f4f4f2;overflow:hidden;overscroll-behavio
 html.phone{--top:max(env(safe-area-inset-top),14px);--bot:max(env(safe-area-inset-bottom),12px)}
 html.phone body{display:block;min-height:0}
 html.phone #app{display:block;height:100%;margin:0}
-html.phone .dv-root{width:100vw!important;height:100%!important;display:block!important;background:#f4f4f2!important}
+html.phone .dv-root{width:100%!important;height:var(--vh)!important;display:block!important;background:#f4f4f2!important}
 html.phone .dv-frame{width:100%!important;height:100%!important;padding:0!important;border-radius:0!important;box-shadow:none!important;background:none!important}
 html.phone .dv-bezel{width:100%!important;height:100%!important;padding:0!important;border-radius:0!important;background:none!important}
-html.phone .dv-screen{width:402px!important;height:var(--sh)!important;border-radius:0!important;zoom:var(--z)}
+html.phone .dv-screen{width:100%!important;height:var(--vh)!important;border-radius:0!important}
+html.phone .dv-screen svg[viewBox]{max-width:100%;height:auto}
+html.phone .dv-screen img{max-width:100%;height:auto}
+html.phone .dv-screen *{min-width:0}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:left;min-height:1.4em}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
 html.phone .dv-btn,html.phone .dv-island,html.phone .dv-status,html.phone .dv-home{display:none!important}
 html.phone #ask-in,html.phone #jr{font-size:16px!important}
 </style>
@@ -60,13 +65,12 @@ html.phone #ask-in,html.phone #jr{font-size:16px!important}
     var phone = w <= 600 || (matchMedia('(pointer: coarse)').matches && Math.min(w, h) <= 900 && h > w);
     root.classList.toggle('phone', phone);
     root.classList.toggle('desk', !phone);
-    var z = w / 402;
-    root.style.setProperty('--z', z.toFixed(4));
-    root.style.setProperty('--sh', (h / z).toFixed(2) + 'px');
+    root.style.setProperty('--vh', h + 'px');
     root.style.setProperty('--dz', Math.min(1, (h - 70) / 1000, (w - 16) / 520).toFixed(4));
   }
   fit();
   window.addEventListener('resize', fit);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
   window.addEventListener('orientationchange', function () { setTimeout(fit, 250); });
 })();
 </script>
@@ -742,7 +746,8 @@ html.phone #ask-in,html.phone #jr{font-size:16px!important}
 </div>
 </div>
 </template>
-<script src="runtime.js"></script>
-<script src="app.js"></script>
+<script>window.ASTRO_VERSION = "20261211-002215";</script>
+<script src="runtime.js?v=20261211-002215"></script>
+<script src="app.js?v=20261211-002215"></script>
 </body>
 </html>
