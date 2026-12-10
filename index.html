@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Astro · app prototype</title>
+<meta name="description" content="Clickable prototype of Astro: zodiac, Vedic, tarot, numerology and more, with an AI you can ask about your chart.">
+<meta name="theme-color" content="#f4f4f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Astro">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.m{font-family:'IBM Plex Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:400}
+.s{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.01em}
+.b{font-family:Inter,system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+.btn{display:flex;align-items:center;justify-content:center;height:54px;width:100%;background:#111;color:#f4f4f2;font-family:'IBM Plex Mono',monospace;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.hl{border-bottom:1px solid #dcdcd8}
+.sc{overflow-y:auto;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+input,textarea{font:inherit;color:inherit;background:transparent;border:0;outline:0;border-radius:0}
+.stars{background-color:#0b0b0b;background-image:radial-gradient(1px 1px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(1px 1px at 130px 90px,#bbb 50%,transparent 51%),radial-gradient(1.6px 1.6px at 260px 150px,#fff 50%,transparent 51%),radial-gradient(1px 1px at 350px 40px,#999 50%,transparent 51%),radial-gradient(1px 1px at 70px 210px,#ddd 50%,transparent 51%),radial-gradient(1px 1px at 300px 240px,#aaa 50%,transparent 51%);background-size:402px 270px}
+@keyframes pulse{0%,100%{opacity:.2}50%{opacity:1}}.dot{animation:pulse 1.2s infinite}
+@keyframes spin{to{transform:rotate(360deg)}}.spin{animation:spin 90s linear infinite;transform-origin:50% 50%}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.fade{animation:fade .45s ease both}
+:focus-visible{outline:2px solid #111;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.spin,.dot,.fade{animation:none}}
+</style>
+<style>
+:root{--top:54px;--bot:30px;--z:1;--dz:1}
+html,body{margin:0;min-height:100%;background:#e4e3de;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+#app{display:flex;justify-content:center;margin-top:8px}
+.dv-root{flex:none}
+html.desk .dv-root{zoom:var(--dz)}
+.desk-note{font:13px/1.5 Inter,system-ui,sans-serif;color:#5f5f5b;text-align:center;margin:0 16px 18px;max-width:440px}
+html.phone .desk-note{display:none}
+html.phone,html.phone body{background:#f4f4f2;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
+html.phone{--top:max(env(safe-area-inset-top),14px);--bot:max(env(safe-area-inset-bottom),12px)}
+html.phone body{display:block;min-height:0}
+html.phone #app{display:block;height:100%;margin:0}
+html.phone .dv-root{width:100vw!important;height:100%!important;display:block!important;background:#f4f4f2!important}
+html.phone .dv-frame{width:100%!important;height:100%!important;padding:0!important;border-radius:0!important;box-shadow:none!important;background:none!important}
+html.phone .dv-bezel{width:100%!important;height:100%!important;padding:0!important;border-radius:0!important;background:none!important}
+html.phone .dv-screen{width:402px!important;height:var(--sh)!important;border-radius:0!important;zoom:var(--z)}
+html.phone .dv-btn,html.phone .dv-island,html.phone .dv-status,html.phone .dv-home{display:none!important}
+html.phone #ask-in,html.phone #jr{font-size:16px!important}
+</style>
+<script>
+(function () {
+  var root = document.documentElement;
+  function fit() {
+    var w = window.innerWidth, h = window.innerHeight;
+    var phone = w <= 600 || (matchMedia('(pointer: coarse)').matches && Math.min(w, h) <= 900 && h > w);
+    root.classList.toggle('phone', phone);
+    root.classList.toggle('desk', !phone);
+    var z = w / 402;
+    root.style.setProperty('--z', z.toFixed(4));
+    root.style.setProperty('--sh', (h / z).toFixed(2) + 'px');
+    root.style.setProperty('--dz', Math.min(1, (h - 70) / 1000, (w - 16) / 520).toFixed(4));
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 250); });
+})();
+</script>
+</head>
+<body>
+<div id="app"></div>
+<p class="desk-note">Best on a phone: open this link there, then use Share → Add to Home Screen to run it full screen like an app.</p>
+<template id="tpl">
+
+<div class="dv-root" style="width:520px;height:1000px;background:#e4e3de;display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="sph" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fbfbfa"></stop><stop offset=".55" stop-color="#9c9c98"></stop><stop offset="1" stop-color="#1e1e1e"></stop></radialGradient>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" result="n"></feTurbulence><feColorMatrix in="n" type="saturate" values="0" result="g"></feColorMatrix><feBlend in="SourceGraphic" in2="g" mode="multiply" result="b"></feBlend><feComposite in="b" in2="SourceGraphic" operator="in"></feComposite></filter>
+</defs></svg>
+<div class="dv-frame" style="position:relative;width:426px;height:898px;border-radius:70px;background:{{frame}};padding:4px;box-sizing:border-box;box-shadow:0 40px 70px rgba(0,0,0,.28),inset 0 0 0 1.5px rgba(255,255,255,.35)">
+<div class="dv-btn" style="position:absolute;left:-3px;top:178px;width:4px;height:34px;border-radius:2px;background:{{frame}}"></div>
+<div class="dv-btn" style="position:absolute;left:-3px;top:236px;width:4px;height:62px;border-radius:2px;background:{{frame}}"></div>
+<div class="dv-btn" style="position:absolute;left:-3px;top:312px;width:4px;height:62px;border-radius:2px;background:{{frame}}"></div>
+<div class="dv-btn" style="position:absolute;right:-3px;top:262px;width:4px;height:96px;border-radius:2px;background:{{frame}}"></div>
+<div class="dv-btn" style="position:absolute;right:-3px;top:540px;width:4px;height:70px;border-radius:2px;background:{{frame}}"></div>
+<div class="dv-bezel" style="width:418px;height:890px;border-radius:66px;background:#050505;padding:8px;box-sizing:border-box">
+<div class="dv-screen" style="position:relative;width:402px;height:874px;border-radius:58px;overflow:hidden;background:#f4f4f2;color:#111">
+
+<div class="dv-island" style="position:absolute;top:11px;left:139px;width:124px;height:36px;border-radius:20px;background:#000;z-index:60"></div>
+<div class="dv-status" style="position:absolute;top:0;left:0;right:0;height:54px;z-index:55;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0 44px;box-sizing:border-box;color:{{statusColor}};pointer-events:none">
+<span style="font:600 17px Inter,system-ui,sans-serif">9:41</span>
+<span style="display:flex;gap:6px;align-items:center"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"></rect><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"></rect><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"></rect><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"></rect></svg><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.5l2.2-2.6a3.2 3.2 0 00-4.4 0zM3.4 6.6a6.6 6.6 0 019.2 0l1.4-1.6a8.8 8.8 0 00-12 0zM.4 3.4a11 11 0 0115.2 0L16 3A11.6 11.6 0 000 3z" fill="currentColor"></path></svg><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".45"></rect><rect x="2" y="2" width="19" height="8" rx="2" fill="currentColor"></rect><rect x="23.6" y="4" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".45"></rect></svg></span>
+</div>
+
+<sc-if value="{{isSplash}}" hint-placeholder-val="{{true}}">
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:var(--top) 28px 44px;box-sizing:border-box">
+<div style="flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative">
+<svg class="spin" width="360" height="360" viewBox="0 0 360 360" style="position:absolute;left:50%;top:50%;margin:-180px 0 0 -180px" aria-hidden="true">
+<circle cx="180" cy="180" r="70" fill="none" stroke="#cfcfca"></circle><circle cx="180" cy="180" r="112" fill="none" stroke="#cfcfca"></circle><circle cx="180" cy="180" r="152" fill="none" stroke="#dcdcd8" stroke-dasharray="2 5"></circle><circle cx="180" cy="180" r="178" fill="none" stroke="#e2e2de"></circle>
+<circle cx="292" cy="180" r="13" fill="url(#sph)" filter="url(#grain)"></circle><circle cx="72" cy="96" r="8" fill="url(#sph)" filter="url(#grain)"></circle><circle cx="180" cy="358" r="5" fill="#111"></circle><circle cx="130" cy="131" r="4" fill="#111"></circle>
+</svg>
+<h1 class="s" style="font-size:84px;line-height:1;margin:0;position:relative">Astro</h1>
+<p class="m" style="margin:16px 0 0;color:#5f5f5b;position:relative">One sky · many ways to read it</p>
+</div>
+<p class="b" style="font-size:14px;line-height:1.5;color:#5f5f5b;text-align:center;margin:0 0 22px;max-width:300px">Zodiac, Vedic, tarot and numerology, read from the moment you were born.</p>
+<button class="btn" onClick="{{next}}">Begin</button>
+<button class="m" style="height:44px;margin-top:10px;color:#5f5f5b;text-decoration:underline;text-underline-offset:4px" onClick="{{enterApp}}">I already have an account</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isForm}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:var(--top) 0 40px;box-sizing:border-box">
+<div style="display:flex;align-items:center;gap:8px;padding:4px 16px 0 10px">
+<button aria-label="Back" onClick="{{back}}" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8" fill="none" stroke="#111" stroke-width="2"></path></svg></button>
+<div style="flex:1;height:2px;background:#dcdcd8;margin-right:18px"><div style="height:2px;background:#111;width:{{progress}}"></div></div>
+<span class="m" style="color:#5f5f5b">{{stepLabel}}</span>
+</div>
+<div class="fade" style="flex:1;padding:34px 28px 0;display:flex;flex-direction:column;min-height:0">
+
+<sc-if value="{{isStep1}}" hint-placeholder-val="{{false}}">
+<p class="m" style="margin:0 0 14px;color:#5f5f5b">Let's start with you</p>
+<h2 class="s" style="font-size:44px;line-height:1.02;margin:0 0 40px">What should we call you?</h2>
+<label class="m" for="ob-name" style="color:#5f5f5b">First name</label>
+<input id="ob-name" class="s" value="{{nameRaw}}" onChange="{{onName}}" autocomplete="given-name" style="font-size:36px;border-bottom:1px solid #111;padding:6px 0;margin-top:6px;width:100%">
+<p class="b" style="font-size:14px;color:#5f5f5b;margin:18px 0 0;line-height:1.55">The letters of your name give your expression and soul-urge numbers in numerology.</p>
+</sc-if>
+
+<sc-if value="{{isStep2}}" hint-placeholder-val="{{false}}">
+<p class="m" style="margin:0 0 14px;color:#5f5f5b">Your birth</p>
+<h2 class="s" style="font-size:44px;line-height:1.02;margin:0 0 40px">When were you born?</h2>
+<label class="m" for="ob-date" style="color:#5f5f5b">Birth date</label>
+<input id="ob-date" type="date" class="s" value="{{date}}" onChange="{{onDate}}" style="font-size:34px;border-bottom:1px solid #111;padding:6px 0;margin-top:6px;width:100%">
+<div style="margin-top:26px;border:1px solid #111;padding:14px 16px">
+<p class="m" style="margin:0 0 8px;color:#5f5f5b">Already we know</p>
+<p class="s" style="margin:0;font-size:22px;line-height:1.3">☉&#xFE0E; {{sun}} · Vedic {{sidShort}} · Life path {{lp}} · {{element}} {{animal}}</p>
+</div>
+</sc-if>
+
+<sc-if value="{{isStep3}}" hint-placeholder-val="{{false}}">
+<p class="m" style="margin:0 0 14px;color:#5f5f5b">Your birth</p>
+<h2 class="s" style="font-size:44px;line-height:1.02;margin:0 0 40px">What time were you born?</h2>
+<label class="m" for="ob-time" style="color:#5f5f5b">Birth time</label>
+<input id="ob-time" type="time" class="s" value="{{time}}" onChange="{{onTime}}" style="font-size:34px;border-bottom:1px solid #111;padding:6px 0;margin-top:6px;width:100%;opacity:{{timeOpacity}}">
+<label class="b" style="display:flex;align-items:center;gap:12px;min-height:44px;margin-top:16px;font-size:15px"><input type="checkbox" checked="{{timeUnknown}}" onChange="{{toggleUnknown}}" style="width:20px;height:20px;accent-color:#111"> I don't know my birth time</label>
+<p class="b" style="font-size:14px;color:#5f5f5b;margin:12px 0 0;line-height:1.55">{{timeHelp}}</p>
+</sc-if>
+
+<sc-if value="{{isStep4}}" hint-placeholder-val="{{false}}">
+<p class="m" style="margin:0 0 14px;color:#5f5f5b">Your birth</p>
+<h2 class="s" style="font-size:44px;line-height:1.02;margin:0 0 34px">Where were you born?</h2>
+<label class="m" for="ob-place" style="color:#5f5f5b">City</label>
+<input id="ob-place" class="s" value="{{place}}" onChange="{{onPlace}}" style="font-size:32px;border-bottom:1px solid #111;padding:6px 0;margin-top:6px;width:100%">
+<div style="margin-top:10px">
+<sc-for list="{{places}}" as="p" hint-placeholder-count="4">
+<button class="hl" onClick="{{p.pick}}" style="display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px"><span class="b" style="font-size:16px">{{p.label}}</span><span class="m" style="color:#5f5f5b;font-size:11px">{{p.meta}}</span></button>
+</sc-for>
+</div>
+<p class="b" style="font-size:13px;color:#5f5f5b;margin:14px 0 0;line-height:1.5">We use it for latitude, longitude and the time zone in force on your birthday.</p>
+</sc-if>
+
+<sc-if value="{{isStep5}}" hint-placeholder-val="{{false}}">
+<p class="m" style="margin:0 0 14px;color:#5f5f5b">Make it yours</p>
+<h2 class="s" style="font-size:40px;line-height:1.02;margin:0 0 22px">Which lenses speak to you?</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<sc-for list="{{lensChips}}" as="c" hint-placeholder-count="6">
+<button onClick="{{c.toggle}}" style="min-height:56px;padding:10px 12px;border:1px solid #111;background:{{c.bg}};color:{{c.fg}};display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px"><span class="s" style="font-size:21px;line-height:1.1">{{c.label}}</span><span class="m" style="font-size:10px;opacity:.75">{{c.sub}}</span></button>
+</sc-for>
+</div>
+<p class="m" style="margin:26px 0 10px;color:#5f5f5b">How should we talk to you?</p>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #111">
+<sc-for list="{{tones}}" as="t" hint-placeholder-count="3">
+<button class="m" onClick="{{t.pick}}" style="height:46px;background:{{t.bg}};color:{{t.fg}}">{{t.label}}</button>
+</sc-for>
+</div>
+<p class="b" style="font-size:14px;color:#5f5f5b;margin:12px 0 0;line-height:1.5">{{toneSample}}</p>
+</sc-if>
+
+</div>
+<div style="padding:0 28px"><button class="btn" onClick="{{next}}">Continue</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isReveal}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(var(--top) + 16px) 28px 40px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:flex-start">
+<p class="m" style="margin:8px 0 0;color:#5f5f5b">Your sky · {{datePretty}}</p>
+<svg class="spin" width="74" height="74" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="35" fill="none" stroke="#111"></circle><circle cx="37" cy="37" r="24" fill="none" stroke="#bbb"></circle><circle cx="37" cy="37" r="12" fill="url(#sph)" filter="url(#grain)"></circle><circle cx="37" cy="2" r="3" fill="#111"></circle></svg>
+</div>
+<h2 class="s" style="font-size:46px;line-height:1.02;margin:10px 0 22px">{{name}}, this is your sky.</h2>
+<div style="border-top:1px solid #111">
+<sc-for list="{{revealRows}}" as="r" hint-placeholder-count="7">
+<div class="hl" style="display:flex;justify-content:space-between;align-items:baseline;padding:11px 0"><span class="m" style="color:#5f5f5b">{{r.k}}</span><span class="s" style="font-size:22px">{{r.v}}</span></div>
+</sc-for>
+</div>
+<p class="b" style="font-size:12px;color:#5f5f5b;margin:12px 0 0;line-height:1.45">* Sample values in this prototype. The app calculates them from an ephemeris.</p>
+<div style="flex:1"></div>
+<button class="btn" onClick="{{next}}">Save my sky</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isSave}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:var(--top) 28px 40px;box-sizing:border-box">
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
+<svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="73" fill="none" stroke="#cfcfca"></circle><circle cx="75" cy="75" r="50" fill="none" stroke="#dcdcd8" stroke-dasharray="2 5"></circle><circle cx="75" cy="75" r="26" fill="url(#sph)" filter="url(#grain)"></circle><circle cx="148" cy="75" r="4" fill="#111"></circle></svg>
+<h2 class="s" style="font-size:44px;line-height:1.02;margin:26px 0 12px">Keep your sky safe.</h2>
+<p class="b" style="font-size:15px;line-height:1.55;color:#5f5f5b;margin:0;max-width:300px">Save your chart so it follows you to a new phone and your friends can find you. We never post or share it.</p>
+</div>
+<div style="display:grid;gap:10px">
+<button class="btn" onClick="{{next}}"><svg width="16" height="18" viewBox="0 0 16 18" style="margin-right:10px" aria-hidden="true"><path d="M13.2 9.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.9C3.7 4.3 2.2 5.2 1.4 6.7c-1.7 2.9-.4 7.2 1.2 9.6.8 1.1 1.7 2.4 3 2.3 1.2 0 1.6-.8 3.1-.8s1.8.8 3.1.8c1.3 0 2.1-1.2 2.9-2.3.9-1.3 1.3-2.6 1.3-2.7 0 0-2.5-1-2.8-4zM10.9 2.8c.6-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.5 2.8-1.3z" fill="#f4f4f2"></path></svg>Continue with Apple</button>
+<button class="m" onClick="{{next}}" style="height:54px;border:1px solid #111;font-size:14px;letter-spacing:.08em">Continue with Google</button>
+<button class="m" onClick="{{next}}" style="height:54px;border:1px solid #111;font-size:14px;letter-spacing:.08em">Use phone number</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isNotify}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="position:absolute;inset:0;display:flex;flex-direction:column;padding:var(--top) 28px 40px;box-sizing:border-box">
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center">
+<p class="m" style="margin:0 0 12px;color:#5f5f5b">Every morning at 8</p>
+<h2 class="s" style="font-size:48px;line-height:1;margin:0 0 26px">One line a day. Nothing more.</h2>
+<div style="background:#fff;border:1px solid #dcdcd8;border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.08)">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="m" style="font-size:11px;display:flex;align-items:center;gap:8px"><span style="width:20px;height:20px;border-radius:5px;background:#111;display:inline-flex;align-items:center;justify-content:center"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0l1.3 4.7L12 6l-4.7 1.3L6 12 4.7 7.3 0 6l4.7-1.3z" fill="#f4f4f2"></path></svg></span>Astro</span><span class="b" style="font-size:12px;color:#5f5f5b">8:00</span></div>
+<p class="b" style="margin:0;font-size:15px;font-weight:600">{{name}}, say the quiet part kindly.</p>
+<p class="b" style="margin:2px 0 0;font-size:14px;color:#3c3c39">Moon square your Mercury. 3 of 4 lenses say: slow down.</p>
+</div>
+<p class="b" style="font-size:14px;line-height:1.55;color:#5f5f5b;margin:18px 0 0">No streaks, no red badges. Turn it off any time in Settings.</p>
+</div>
+<button class="btn" onClick="{{enterApp}}">Allow notifications</button>
+<button class="m" onClick="{{enterApp}}" style="height:44px;margin-top:10px;color:#5f5f5b;text-decoration:underline;text-underline-offset:4px">Not now</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isApp}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;padding-top:var(--top)">
+<div style="height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 24px;flex:none">
+<span class="s" style="font-size:28px;width:96px">Astro</span>
+<span class="m" style="color:#5f5f5b">{{todayLabel}}</span>
+<button aria-label="Ask the sky" onClick="{{openAsk}}" style="height:44px;width:96px;display:flex;align-items:center;justify-content:flex-end"><span class="m" style="display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid #111;border-radius:16px"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0l1.3 4.7L12 6l-4.7 1.3L6 12 4.7 7.3 0 6l4.7-1.3z" fill="#111"></path></svg>Ask</span></button>
+</div>
+<sc-if value="{{hasSubs}}" hint-placeholder-val="{{true}}">
+<div class="hl" style="display:flex;gap:20px;padding:0 24px;height:44px;flex:none">
+<sc-for list="{{subs}}" as="s" hint-placeholder-count="3">
+<button class="m" onClick="{{s.pick}}" style="color:{{s.color}};border-bottom:2px solid {{s.line}};margin-bottom:-1px">{{s.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+<div class="sc" ref="{{setScroll}}" style="flex:1;min-height:0;position:relative">
+
+<sc-if value="{{vZToday}}" hint-placeholder-val="{{true}}">
+<div class="fade" style="padding:16px 24px 36px">
+<div style="display:flex;justify-content:space-between;margin-bottom:22px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="5">
+<button class="m" onClick="{{d.pick}}" style="height:44px;min-width:56px;color:{{d.color}};border-bottom:1px solid {{d.line}}">{{d.label}}</button>
+</sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:flex-start">
+<p class="m" style="margin:6px 0 0;color:#5f5f5b">{{dayName}} at a glance</p>
+<svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="url(#sph)" filter="url(#grain)"></circle><path d="M42 2a40 40 0 010 80 28 40 0 000-80z" fill="#111" opacity=".55"></path></svg>
+</div>
+<h2 class="s" style="font-size:48px;line-height:1;margin:8px 0 18px">{{rd.head}}</h2>
+<p class="b" style="font-size:16px;line-height:1.62;margin:0 0 26px">{{rd.body}}</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+<div><p class="m" style="margin:0 0 8px;color:#5f5f5b">Do</p><sc-for list="{{rd.dos}}" as="x" hint-placeholder-count="3"><p class="s" style="font-size:24px;margin:0 0 4px;line-height:1.2">{{x.t}}</p></sc-for></div>
+<div><p class="m" style="margin:0 0 8px;color:#5f5f5b">Don't</p><sc-for list="{{rd.donts}}" as="x" hint-placeholder-count="3"><p class="s" style="font-size:24px;margin:0 0 4px;line-height:1.2">{{x.t}}</p></sc-for></div>
+</div>
+<div style="margin-top:32px;border:1px solid #111;padding:18px 18px 20px;background:#fff">
+<p class="m" style="margin:0 0 6px">Across your lenses</p>
+<sc-for list="{{consensus}}" as="c" hint-placeholder-count="4">
+<div class="hl" style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:10px 0"><span class="m" style="color:#5f5f5b;font-size:11px;padding-top:3px">{{c.lens}}</span><span><span class="b" style="display:block;font-size:13px;color:#5f5f5b">{{c.signal}}</span><span class="s" style="font-size:21px">{{c.verdict}}</span></span></div>
+</sc-for>
+<p class="s" style="font-size:28px;line-height:1.1;margin:14px 0 0">3 of 4 lenses say: slow down.</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{vZChart}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:20px 24px 36px">
+<p class="m" style="margin:0;text-align:center;color:#5f5f5b">Natal chart · {{place}}</p>
+<p class="m" style="margin:8px 0 10px;text-align:center">☉&#xFE0E; {{sun}} &#160; ☽&#xFE0E; Taurus &#160; ↑ Libra</p>
+<svg width="354" height="354" viewBox="0 0 300 300" role="img" aria-label="Natal chart wheel with planets and aspects">
+<circle cx="150" cy="150" r="133" fill="none" stroke="#111" stroke-width="26"></circle>
+<circle cx="150" cy="150" r="120" fill="#fff" stroke="#cfcfca"></circle>
+<circle cx="150" cy="150" r="88" fill="none" stroke="#e2e2de"></circle>
+<g font-family="IBM Plex Mono,monospace" font-size="8.5" letter-spacing="1" fill="#f4f4f2">
+<text x="17.5" y="161.6" transform="rotate(85 17.5 161.6)" text-anchor="middle" dominant-baseline="central">LIBRA</text>
+<text x="41.1" y="226.3" transform="rotate(55 41.1 226.3)" text-anchor="middle" dominant-baseline="central">SCORPIO</text>
+<text x="93.8" y="270.5" transform="rotate(25 93.8 270.5)" text-anchor="middle" dominant-baseline="central">SAGITTARIUS</text>
+<text x="161.6" y="282.5" transform="rotate(-5 161.6 282.5)" text-anchor="middle" dominant-baseline="central">CAPRICORN</text>
+<text x="226.3" y="258.9" transform="rotate(-35 226.3 258.9)" text-anchor="middle" dominant-baseline="central">AQUARIUS</text>
+<text x="270.5" y="206.2" transform="rotate(-65 270.5 206.2)" text-anchor="middle" dominant-baseline="central">PISCES</text>
+<text x="282.5" y="138.4" transform="rotate(85 282.5 138.4)" text-anchor="middle" dominant-baseline="central">ARIES</text>
+<text x="258.9" y="73.7" transform="rotate(55 258.9 73.7)" text-anchor="middle" dominant-baseline="central">TAURUS</text>
+<text x="206.2" y="29.5" transform="rotate(25 206.2 29.5)" text-anchor="middle" dominant-baseline="central">GEMINI</text>
+<text x="138.4" y="17.5" transform="rotate(-5 138.4 17.5)" text-anchor="middle" dominant-baseline="central">CANCER</text>
+<text x="73.7" y="41.1" transform="rotate(-35 73.7 41.1)" text-anchor="middle" dominant-baseline="central">LEO</text>
+<text x="29.5" y="93.8" transform="rotate(-65 29.5 93.8)" text-anchor="middle" dominant-baseline="central">VIRGO</text>
+</g>
+<g stroke="#f4f4f2"><line x1="6.2" y1="124.6" x2="31.8" y2="129.2"></line><line x1="12.8" y1="199.9" x2="37.2" y2="191"></line><line x1="56.2" y1="261.8" x2="72.9" y2="241.9"></line><line x1="124.6" y1="293.8" x2="129.2" y2="268.2"></line><line x1="199.9" y1="287.2" x2="191" y2="262.8"></line><line x1="261.8" y1="243.8" x2="241.9" y2="227.1"></line><line x1="293.8" y1="175.4" x2="268.2" y2="170.8"></line><line x1="287.2" y1="100.1" x2="262.8" y2="109"></line><line x1="243.8" y1="38.2" x2="227.1" y2="58.1"></line><line x1="175.4" y1="6.2" x2="170.8" y2="31.8"></line><line x1="100.1" y1="12.8" x2="109" y2="37.2"></line><line x1="38.2" y1="56.2" x2="58.1" y2="72.9"></line></g>
+<g stroke="#111" stroke-width=".8" fill="none"><line x1="86.1" y1="207.5" x2="220.4" y2="100.7"></line><line x1="86.1" y1="207.5" x2="235.2" y2="162" stroke-dasharray="4 3"></line><line x1="220.4" y1="100.7" x2="147" y2="235.9"></line><line x1="68.2" y1="176.6" x2="69.2" y2="120.6" stroke-dasharray="2 3"></line><line x1="72.1" y1="186.3" x2="172.3" y2="233.1"></line><line x1="220.4" y1="100.7" x2="172.3" y2="233.1" stroke-dasharray="4 3"></line></g>
+<line x1="30" y1="150" x2="62" y2="150" stroke="#111"></line><text x="66" y="150" font-family="IBM Plex Mono,monospace" font-size="8" dominant-baseline="central" fill="#111">AC</text>
+<g font-size="14" fill="#111" font-family="Georgia,serif" text-anchor="middle" dominant-baseline="central">
+<text x="72.7" y="219.6">☉&#xFE0E;</text><text x="235.2" y="90.3">☽&#xFE0E;</text><text x="57" y="196">☿&#xFE0E;</text><text x="49" y="180">♀&#xFE0E;</text><text x="52.3" y="114.4">♂&#xFE0E;</text><text x="146.4" y="253.9">♃&#xFE0E;</text><text x="253" y="164.5">♄&#xFE0E;</text><text x="196" y="242">♅&#xFE0E;</text><text x="174" y="252">♆&#xFE0E;</text><text x="86" y="232">♇&#xFE0E;</text>
+</g>
+</svg>
+<div style="border-top:1px solid #111;margin-top:14px">
+<sc-for list="{{placements}}" as="p" hint-placeholder-count="10">
+<div class="hl" style="display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:baseline;padding:11px 0"><span class="s" style="font-size:19px">{{p.g}}</span><span class="m">{{p.planet}}</span><span class="b" style="font-size:14px">{{p.sign}}</span></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{vZFriends}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:20px 24px 36px">
+<h2 class="s" style="font-size:40px;line-height:1.02;margin:0 0 6px">Your people.</h2>
+<p class="b" style="font-size:14px;color:#5f5f5b;margin:0 0 14px">Tap someone to see where you click and where you clash.</p>
+<div style="border-top:1px solid #111">
+<sc-for list="{{friends}}" as="f" hint-placeholder-count="3">
+<div class="hl">
+<button onClick="{{f.toggle}}" style="width:100%;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0">
+<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="url(#sph)" filter="url(#grain)"></circle></svg>
+<span><span class="s" style="font-size:24px;display:block;line-height:1.1">{{f.name}}</span><span class="m" style="font-size:10.5px;color:#5f5f5b">{{f.big}}</span></span>
+<span class="m" style="font-size:11px;padding:4px 8px;border:1px solid #111;background:{{f.bg}};color:{{f.fg}}">{{f.score}}</span>
+</button>
+<sc-if value="{{f.open}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:0 0 16px 60px">
+<sc-for list="{{f.rows}}" as="r" hint-placeholder-count="4">
+<div style="display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;padding:7px 0"><span style="width:12px;height:12px;margin-top:3px;border:1px solid #111;background:{{r.fill}}"></span><span><span class="m" style="display:block;font-size:11px">{{r.k}}</span><span class="b" style="font-size:14px;color:#5f5f5b">{{r.v}}</span></span></div>
+</sc-for>
+<button class="m" onClick="{{f.ask}}" style="min-height:44px;text-decoration:underline;text-underline-offset:4px">Ask about you and {{f.name}}</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<p class="b" style="font-size:12px;color:#5f5f5b;margin:10px 0 0">Filled square: friction. Open square: harmony.</p>
+<button class="btn" onClick="{{invite}}" style="margin-top:22px">Add a friend</button>
+</div>
+</sc-if>
+
+<sc-if value="{{vVKundli}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:20px 24px 36px">
+<p class="m" style="margin:0 0 8px;color:#5f5f5b">Janma kundli · North Indian · Lahiri</p>
+<h2 class="s" style="font-size:40px;line-height:1.02;margin:0 0 18px">Tula lagna, Moon in Rohini.</h2>
+<svg width="354" height="354" viewBox="0 0 300 300" role="img" aria-label="North Indian kundli with Libra ascendant">
+<rect x="2" y="2" width="296" height="296" fill="#fff" stroke="#111" stroke-width="1.5"></rect>
+<g stroke="#111" stroke-width="1"><line x1="2" y1="2" x2="298" y2="298"></line><line x1="298" y1="2" x2="2" y2="298"></line><polygon points="150,2 298,150 150,298 2,150" fill="none"></polygon></g>
+<g font-family="IBM Plex Mono,monospace" font-size="10" fill="#8a8a86" text-anchor="middle" dominant-baseline="central">
+<text x="150" y="122">7</text><text x="76" y="60">8</text><text x="58" y="76">9</text><text x="122" y="150">10</text><text x="58" y="224">11</text><text x="76" y="240">12</text><text x="150" y="178">1</text><text x="224" y="240">2</text><text x="242" y="224">3</text><text x="178" y="150">4</text><text x="242" y="76">5</text><text x="224" y="60">6</text>
+</g>
+<g font-family="Instrument Serif,Georgia,serif" font-size="17" fill="#111" text-anchor="middle" dominant-baseline="central">
+<text x="150" y="66">Su Me Ve</text><text x="150" y="86" font-family="IBM Plex Mono,monospace" font-size="8" fill="#5f5f5b">LAGNA</text><text x="24" y="76">Ju</text><text x="76" y="276">Sa Ke</text><text x="224" y="276">Mo</text><text x="275" y="76">Ma</text><text x="224" y="24">Ra</text>
+</g>
+</svg>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#dcdcd8;border:1px solid #dcdcd8;margin-top:16px">
+<sc-for list="{{vedicFacts}}" as="v" hint-placeholder-count="6">
+<div style="background:#f4f4f2;padding:12px"><p class="m" style="margin:0 0 4px;font-size:10.5px;color:#5f5f5b">{{v.k}}</p><p class="s" style="margin:0;font-size:21px;line-height:1.15">{{v.v}}</p></div>
+</sc-for>
+</div>
+<p class="m" style="margin:24px 0 8px">Yogas in your chart</p>
+<div style="border-top:1px solid #111">
+<div class="hl" style="padding:12px 0"><p class="s" style="margin:0;font-size:22px">Budha-Aditya yoga</p><p class="b" style="margin:2px 0 0;font-size:14px;color:#5f5f5b;line-height:1.5">Sun and Mercury together in the 1st: a quick, persuasive mind people notice.</p></div>
+<div class="hl" style="padding:12px 0"><p class="s" style="margin:0;font-size:22px">Malavya yoga</p><p class="b" style="margin:2px 0 0;font-size:14px;color:#5f5f5b;line-height:1.5">Venus in its own sign in a kendra: taste, charm, and a pull toward beautiful things.</p></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{vVDasha}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:20px 24px 36px">
+<p class="m" style="margin:0 0 8px;color:#5f5f5b">Vimshottari dasha</p>
+<h2 class="s" style="font-size:40px;line-height:1.02;margin:0 0 10px">The last year of Rahu.</h2>
+<p class="b" style="font-size:15px;line-height:1.6;margin:0 0 22px">Your Rahu mahadasha ends in November 2027. Then Jupiter's sixteen years begin: teachers, growth, steadier luck.</p>
+<div style="position:relative;border-top:1px solid #111;padding-top:6px">
+<sc-for list="{{dashas}}" as="d" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:70px minmax(0,1fr) 78px;align-items:center;gap:10px;height:46px">
+<span class="s" style="font-size:21px">{{d.lord}}</span>
+<span style="position:relative;height:14px;background:#e9e9e5"><span style="position:absolute;top:0;bottom:0;left:{{d.left}};width:{{d.width}};background:{{d.fill}};border:1px solid #111;box-sizing:border-box"></span></span>
+<span class="m" style="font-size:10.5px;text-align:right;color:{{d.tc}}">{{d.years}}</span>
+</div>
+</sc-for>
+<div style="position:absolute;top:0;bottom:0;left:{{nowLeft}};width:1px;background:#e0401c"></div>
+</div>
+<p class="m" style="margin:4px 0 0 80px;color:#b3330f;font-size:10.5px">Red line: today</p>
+<p class="m" style="margin:26px 0 8px">Inside Rahu</p>
+<div style="border-top:1px solid #111">
+<sc-for list="{{antars}}" as="a" hint-placeholder-count="3">
+<div class="hl" style="display:flex;justify-content:space-between;align-items:baseline;padding:12px 0"><span><span class="s" style="font-size:22px">{{a.name}}</span><span class="b" style="display:block;font-size:13px;color:#5f5f5b">{{a.note}}</span></span><span class="m" style="font-size:11px;white-space:nowrap">{{a.when}}</span></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{vVPanchang}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:20px 24px 36px">
+<p class="m" style="margin:0 0 8px;color:#5f5f5b">Panchang · {{todayLabel}} · {{place}}</p>
+<h2 class="s" style="font-size:40px;line-height:1.02;margin:0 0 18px">{{vaar}}. Finish, don't start.</h2>
+<div style="border-top:1px solid #111">
+<sc-for list="{{panchang}}" as="p" hint-placeholder-count="9">
+<div class="hl" style="display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;gap:12px"><span class="m" style="color:#5f5f5b">{{p.k}}</span><span class="s" style="font-size:21px;text-align:right">{{p.v}}</span></div>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px">
+<div style="border:1px solid #111;padding:12px;background:#fff"><p class="m" style="margin:0 0 6px">Good for</p><p class="b" style="margin:0;font-size:14px;line-height:1.5">Study, paperwork, repairs, visiting elders</p></div>
+<div style="border:1px solid #111;padding:12px;background:#111;color:#f4f4f2"><p class="m" style="margin:0 0 6px">Avoid</p><p class="b" style="margin:0;font-size:14px;line-height:1.5">New ventures and travel during Rahu Kaal</p></div>
+</div>
+<p class="b" style="font-size:12px;color:#5f5f5b;margin:12px 0 0">Tithi, nakshatra and timings are sample values in this prototype.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{vVMatch}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:20px 24px 36px">
+<p class="m" style="margin:0 0 8px;color:#5f5f5b">Kundli milan · Ashtakoota</p>
+<h2 class="s" style="font-size:40px;line-height:1.02;margin:0 0 4px">{{name}} and Arjun</h2>
+<p class="m" style="margin:0 0 18px;color:#5f5f5b;font-size:11px">Arjun · 12 Aug 1995, 06:40 · Delhi</p>
+<div style="display:flex;align-items:baseline;gap:10px;border-top:1px solid #111;border-bottom:1px solid #111;padding:14px 0"><span class="s" style="font-size:72px;line-height:1">25.5</span><span class="m">of 36 gunas</span></div>
+<p class="b" style="font-size:15px;line-height:1.55;margin:12px 0 16px">A good match. Strong Nadi and Gana scores; Bhakoot dosha is present, so expect friction over money and family.</p>
+<sc-for list="{{kootas}}" as="k" hint-placeholder-count="8">
+<div style="display:grid;grid-template-columns:96px minmax(0,1fr) 44px;gap:10px;align-items:center;height:32px"><span class="m" style="font-size:11px">{{k.name}}</span><span style="height:8px;background:#e2e2de"><span style="display:block;height:8px;background:#111;width:{{k.pct}}"></span></span><span class="m" style="font-size:11px;text-align:right">{{k.score}}</span></div>
+</sc-for>
+<button class="btn" onClick="{{newMatch}}" style="margin-top:22px">Match with someone else</button>
+</div>
+</sc-if>
+
+<sc-if value="{{vTDaily}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:18px 24px 36px;display:flex;flex-direction:column;align-items:center">
+<p class="m" style="margin:0 0 16px;color:#5f5f5b">Your card for {{todayLabel}}</p>
+<button onClick="{{flipCard}}" aria-label="Turn over today's card" style="width:210px;height:346px;border:1px solid #111;background:#fff;padding:7px;box-sizing:border-box">
+<sc-if value="{{cardBack}}" hint-placeholder-val="{{true}}">
+<svg width="194" height="330" viewBox="0 0 194 330" aria-hidden="true"><rect width="194" height="330" fill="#111"></rect><rect x="8" y="8" width="178" height="314" fill="none" stroke="#f4f4f2" stroke-width=".7"></rect><g fill="none" stroke="#f4f4f2" stroke-width=".7"><circle cx="97" cy="165" r="70"></circle><circle cx="97" cy="165" r="48"></circle><circle cx="97" cy="165" r="26"></circle></g><circle cx="97" cy="165" r="14" fill="url(#sph)" filter="url(#grain)"></circle><path d="M97 40l4 14 14 4-14 4-4 14-4-14-14-4 14-4zM97 254l4 14 14 4-14 4-4 14-4-14-14-4 14-4z" fill="#f4f4f2"></path></svg>
+</sc-if>
+<sc-if value="{{tarotFlipped}}" hint-placeholder-val="{{false}}">
+<svg class="fade" width="194" height="330" viewBox="0 0 200 340" aria-hidden="true"><rect x="6" y="6" width="188" height="328" fill="none" stroke="#111" stroke-width=".8"></rect><text x="100" y="30" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" letter-spacing="2">XVII</text><circle cx="100" cy="112" r="64" fill="url(#sph)" filter="url(#grain)" opacity=".35"></circle><polygon points="100,62 106.1,97.2 135.4,76.6 114.8,105.9 150,112 114.8,118.1 135.4,147.4 106.1,126.8 100,162 93.9,126.8 64.6,147.4 85.2,118.1 50,112 85.2,105.9 64.6,76.6 93.9,97.2" fill="#111"></polygon><g fill="#111"><path d="M40 60l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"></path><path d="M160 58l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"></path><path d="M48 176l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z"></path><path d="M154 180l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z"></path><path d="M100 186l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z"></path></g><g fill="none" stroke="#111" stroke-width="1"><path d="M14 236q22-10 43 0t43 0 43 0 43 0"></path><path d="M14 252q22-10 43 0t43 0 43 0 43 0"></path><path d="M14 268q22-10 43 0t43 0 43 0 43 0"></path><path d="M14 284q22-10 43 0t43 0 43 0 43 0"></path></g><path d="M100 206v24M92 214c4 10 12 10 16 0" fill="none" stroke="#111"></path><text x="100" y="318" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" letter-spacing="2">THE STAR</text></svg>
+</sc-if>
+</button>
+<sc-if value="{{cardBack}}" hint-placeholder-val="{{true}}">
+<p class="b" style="font-size:15px;line-height:1.55;color:#5f5f5b;text-align:center;max-width:280px;margin:18px 0 0">Breathe. Hold a question in mind. Then tap the card.</p>
+</sc-if>
+<sc-if value="{{tarotFlipped}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="width:100%;margin-top:20px">
+<h2 class="s" style="font-size:44px;line-height:1;margin:0 0 6px">The Star</h2>
+<p class="m" style="margin:0 0 14px;color:#5f5f5b">XVII · Upright · Hope, renewal, calm</p>
+<p class="b" style="font-size:16px;line-height:1.6;margin:0 0 14px">The Star follows the Tower: it's the quiet after the storm. Whatever shook you lately has passed its worst point. Let yourself hope out loud.</p>
+<div style="border:1px solid #111;padding:14px 16px;background:#fff"><p class="m" style="margin:0 0 6px">For you, {{name}}</p><p class="s" style="margin:0;font-size:22px;line-height:1.25">Your {{sun}} sun keeps score. Today, stop counting and refill.</p></div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{vTSpreads}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:20px 24px 36px">
+<h2 class="s" style="font-size:40px;line-height:1.02;margin:0 0 14px">Pick a spread.</h2>
+<div style="border-top:1px solid #111">
+<sc-for list="{{spreads}}" as="s" hint-placeholder-count="4">
+<button class="hl" onClick="{{s.pick}}" style="width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:12px 0;gap:10px;background:{{s.bg}}"><span><span class="s" style="font-size:24px;display:block">{{s.name}}</span><span class="b" style="font-size:13px;color:#5f5f5b">{{s.sub}}</span></span><span class="m" style="font-size:10.5px;padding:4px 8px;border:1px solid #111;background:{{s.tagBg}};color:{{s.tagFg}}">{{s.tag}}</span></button>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px">
+<sc-for list="{{spreadCards}}" as="c" hint-placeholder-count="3">
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px;grid-column:{{c.col}}">
+<div style="width:96px;height:156px;border:1px solid #111;background:{{c.bg}};color:{{c.fg}};display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;text-align:center"><span class="s" style="font-size:20px;line-height:1.1">{{c.face}}</span></div>
+<span class="m" style="font-size:10.5px">{{c.pos}}</span>
+<span class="b" style="font-size:12.5px;color:#5f5f5b;text-align:center;line-height:1.4">{{c.line}}</span>
+</div>
+</sc-for>
+</div>
+<button class="btn" onClick="{{revealSpread}}" style="margin-top:20px">{{spreadBtn}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{vTJournal}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:20px 24px 36px">
+<h2 class="s" style="font-size:40px;line-height:1.02;margin:0 0 14px">Your tarot journal.</h2>
+<label class="m" for="jr" style="color:#5f5f5b">Today · The Star</label>
+<textarea id="jr" class="b" value="{{draftJ}}" onChange="{{onDraftJ}}" placeholder="What came up when you drew it?" style="display:block;width:100%;box-sizing:border-box;height:96px;border:1px solid #111;background:#fff;padding:12px;font-size:15px;line-height:1.5;margin:8px 0 10px;resize:none"></textarea>
+<button class="btn" onClick="{{saveJ}}">Save entry</button>
+<div style="border-top:1px solid #111;margin-top:22px">
+<sc-for list="{{journal}}" as="j" hint-placeholder-count="3">
+<div class="hl" style="padding:14px 0"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="s" style="font-size:22px">{{j.card}}</span><span class="m" style="font-size:11px;color:#5f5f5b">{{j.date}}</span></div><p class="b" style="margin:4px 0 0;font-size:14px;line-height:1.5;color:#3c3c39">{{j.note}}</p></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{vNCore}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:20px 24px 36px">
+<p class="m" style="margin:0;color:#5f5f5b">Life path</p>
+<div style="display:flex;align-items:flex-end;gap:16px;border-bottom:1px solid #111;padding-bottom:12px">
+<span class="s" style="font-size:150px;line-height:.85">{{lp}}</span>
+<span style="padding-bottom:10px"><span class="s" style="font-size:30px;display:block;line-height:1">{{lpTitle}}</span><span class="m" style="font-size:11px;color:#5f5f5b">From {{datePretty}}</span></span>
+</div>
+<p class="b" style="font-size:16px;line-height:1.6;margin:14px 0 20px">{{lpLine}}</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<sc-for list="{{numCards}}" as="n" hint-placeholder-count="4">
+<div style="border:1px solid #111;padding:12px;background:#fff"><p class="m" style="margin:0;font-size:10.5px;color:#5f5f5b">{{n.k}}</p><p class="s" style="margin:2px 0;font-size:46px;line-height:1">{{n.v}}</p><p class="b" style="margin:0;font-size:13px;line-height:1.4">{{n.t}}</p></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{vNName}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:20px 24px 36px">
+<h2 class="s" style="font-size:40px;line-height:1.02;margin:0 0 6px">{{name}}, in numbers.</h2>
+<p class="b" style="font-size:14px;color:#5f5f5b;margin:0 0 16px">Pythagorean system. Black squares are vowels.</p>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<sc-for list="{{letters}}" as="l" hint-placeholder-count="4">
+<div style="width:52px;border:1px solid #111;background:{{l.bg}};color:{{l.fg}};text-align:center;padding:6px 0"><span class="s" style="font-size:28px;display:block;line-height:1.1">{{l.ch}}</span><span class="m" style="font-size:12px">{{l.v}}</span></div>
+</sc-for>
+</div>
+<div style="border-top:1px solid #111;margin-top:20px">
+<sc-for list="{{nameNums}}" as="n" hint-placeholder-count="3">
+<div class="hl" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:12px 0;align-items:center"><span><span class="m" style="display:block">{{n.k}}</span><span class="b" style="font-size:13px;color:#5f5f5b">{{n.calc}}</span><span class="b" style="display:block;font-size:14px;margin-top:2px">{{n.t}}</span></span><span class="s" style="font-size:48px;line-height:1">{{n.v}}</span></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{vNCycles}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:20px 24px 36px">
+<p class="m" style="margin:0 0 8px;color:#5f5f5b">Personal years</p>
+<h2 class="s" style="font-size:40px;line-height:1.02;margin:0 0 16px">2027 is a {{py}} year for you.</h2>
+<div style="border-top:1px solid #111">
+<sc-for list="{{cycles}}" as="c" hint-placeholder-count="5">
+<div class="hl" style="display:grid;grid-template-columns:62px 44px minmax(0,1fr);gap:10px;align-items:center;padding:12px 8px;background:{{c.bg}};color:{{c.fg}}"><span class="m">{{c.year}}</span><span class="s" style="font-size:34px;line-height:1">{{c.n}}</span><span class="b" style="font-size:14px;line-height:1.4">{{c.t}}</span></div>
+</sc-for>
+</div>
+<p class="b" style="font-size:13px;color:#5f5f5b;margin:12px 0 0">Highlighted row: this year. Personal years run in nine-year cycles.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{vMoreMenu}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:22px 24px 36px">
+<h2 class="s" style="font-size:44px;line-height:1.02;margin:0 0 18px">More ways to read you.</h2>
+<div style="border-top:1px solid #111">
+<sc-for list="{{moreItems}}" as="i" hint-placeholder-count="6">
+<button class="hl" onClick="{{i.open}}" style="width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0"><span><span class="s" style="font-size:26px;display:block;line-height:1.1">{{i.name}}</span><span class="b" style="font-size:13px;color:#5f5f5b">{{i.sub}}</span></span><span class="m">{{i.tag}} →</span></button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{inMoreSub}}" hint-placeholder-val="{{false}}">
+<div style="padding:4px 14px 0"><button class="m" onClick="{{moreBack}}" style="height:44px;display:flex;align-items:center;gap:8px;padding:0 10px"><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M7 1L1 7l6 6" fill="none" stroke="#111" stroke-width="1.6"></path></svg>More</button></div>
+</sc-if>
+
+<sc-if value="{{vHD}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:6px 24px 36px">
+<p class="m" style="margin:0 0 8px;color:#5f5f5b">Human Design · bodygraph</p>
+<h2 class="s" style="font-size:42px;line-height:1.02;margin:0 0 8px">Projector, 4/6.</h2>
+<div style="display:flex;justify-content:center"><svg width="220" height="318" viewBox="0 0 200 290" role="img" aria-label="Bodygraph with head, ajna, throat, G and spleen defined">
+<g stroke="#111" stroke-width="3"><line x1="100" y1="40" x2="100" y2="52"></line><line x1="100" y1="78" x2="100" y2="94"></line><line x1="100" y1="122" x2="100" y2="134"></line><line x1="88" y1="116" x2="52" y2="196"></line></g>
+<g stroke="#bdbdb8" stroke-width="2"><line x1="100" y1="168" x2="100" y2="202"></line><line x1="100" y1="232" x2="100" y2="252"></line><line x1="115" y1="225" x2="142" y2="207"></line><line x1="118" y1="152" x2="132" y2="166"></line><line x1="85" y1="225" x2="58" y2="207"></line><line x1="115" y1="262" x2="160" y2="214"></line></g>
+<polygon points="100,8 78,40 122,40" fill="#111"></polygon>
+<polygon points="78,52 122,52 100,80" fill="#111"></polygon>
+<rect x="85" y="94" width="30" height="28" fill="#111"></rect>
+<polygon points="100,132 120,150 100,168 80,150" fill="#111"></polygon>
+<polygon points="130,160 152,172 130,184" fill="#fff" stroke="#111"></polygon>
+<polygon points="28,186 60,204 28,222" fill="#111"></polygon>
+<rect x="85" y="202" width="30" height="30" fill="#fff" stroke="#111"></rect>
+<polygon points="172,186 140,204 172,222" fill="#fff" stroke="#111"></polygon>
+<rect x="85" y="252" width="30" height="30" fill="#fff" stroke="#111"></rect>
+</svg></div>
+<div style="border-top:1px solid #111;margin-top:10px">
+<sc-for list="{{hdRows}}" as="h" hint-placeholder-count="6">
+<div class="hl" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0"><span class="m" style="color:#5f5f5b">{{h.k}}</span><span class="s" style="font-size:21px;text-align:right">{{h.v}}</span></div>
+</sc-for>
+</div>
+<p class="b" style="font-size:15px;line-height:1.6;margin:14px 0 0">You read people and systems quickly. Your energy comes in waves, so wait to be invited before you guide, and rest before you're tired.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{vPalm}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:6px 24px 36px">
+<p class="m" style="margin:0 0 8px;color:#5f5f5b">Palm reading · AI scan</p>
+<h2 class="s" style="font-size:42px;line-height:1.02;margin:0 0 12px">{{palmTitle}}</h2>
+<div style="position:relative;height:300px;background:#111;display:flex;align-items:center;justify-content:center">
+<svg width="230" height="290" viewBox="0 0 200 260" role="img" aria-label="Palm outline with heart, head and life lines">
+<g fill="none" stroke="#f4f4f2" stroke-width="1.4" stroke-dasharray="{{palmDash}}"><rect x="46" y="112" width="112" height="128" rx="40"></rect><rect x="50" y="40" width="22" height="84" rx="11"></rect><rect x="76" y="18" width="22" height="100" rx="11"></rect><rect x="102" y="22" width="22" height="96" rx="11"></rect><rect x="128" y="46" width="20" height="76" rx="10"></rect><rect x="150" y="128" width="22" height="70" rx="11" transform="rotate(-38 161 163)"></rect></g>
+<g fill="none" stroke-width="2.4" stroke-linecap="round" opacity="{{palmLines}}"><path d="M152 138c-20 6-48 0-92 10" stroke="#ff6a45"></path><path d="M52 164c30 2 58 8 92 22" stroke="#f4f4f2"></path><path d="M70 146c-18 30-10 64 18 88" stroke="#f4f4f2"></path><path d="M112 236c-4-30-2-60 8-92" stroke="#9a9a96" stroke-dasharray="3 4"></path></g>
+</svg>
+<sc-if value="{{palmScanning}}" hint-placeholder-val="{{false}}"><div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#f4f4f2" class="m">Reading your lines<span class="dot">…</span></div></sc-if>
+</div>
+<sc-if value="{{palmIntro}}" hint-placeholder-val="{{true}}">
+<p class="b" style="font-size:15px;line-height:1.55;margin:14px 0">Hold your dominant hand flat inside the outline, in good light. The photo never leaves your phone.</p>
+<button class="btn" onClick="{{scanPalm}}">Scan my palm</button>
+</sc-if>
+<sc-if value="{{palmDone}}" hint-placeholder-val="{{false}}">
+<div style="border-top:1px solid #111;margin-top:14px">
+<sc-for list="{{palmRows}}" as="p" hint-placeholder-count="4">
+<div class="hl" style="padding:12px 0"><span class="m" style="display:block">{{p.k}}</span><span class="b" style="font-size:14px;line-height:1.5">{{p.v}}</span></div>
+</sc-for>
+</div>
+<button class="m" onClick="{{resetPalm}}" style="min-height:44px;margin-top:6px;text-decoration:underline;text-underline-offset:4px">Scan again</button>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{vFace}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:6px 24px 36px">
+<p class="m" style="margin:0 0 8px;color:#5f5f5b">Face reading · Mian xiang</p>
+<h2 class="s" style="font-size:42px;line-height:1.02;margin:0 0 12px">{{faceTitle}}</h2>
+<div style="position:relative;height:300px;background:#111;display:flex;align-items:center;justify-content:center">
+<svg width="230" height="280" viewBox="0 0 200 260" role="img" aria-label="Face outline with reading points">
+<ellipse cx="100" cy="128" rx="66" ry="90" fill="none" stroke="#f4f4f2" stroke-width="1.4" stroke-dasharray="{{faceDash}}"></ellipse>
+<g opacity="{{faceLines}}" fill="#ff6a45"><circle cx="100" cy="66" r="3.5"></circle><circle cx="74" cy="106" r="3.5"></circle><circle cx="126" cy="106" r="3.5"></circle><circle cx="100" cy="140" r="3.5"></circle><circle cx="100" cy="172" r="3.5"></circle><circle cx="100" cy="206" r="3.5"></circle></g>
+<g opacity="{{faceLines}}" stroke="#f4f4f2" stroke-width=".8" fill="none"><path d="M60 96q14-8 28 0M112 96q14-8 28 0"></path><path d="M100 110v32l-8 6"></path><path d="M84 172q16 8 32 0"></path><line x1="20" y1="66" x2="180" y2="66" stroke-dasharray="2 4"></line><line x1="20" y1="140" x2="180" y2="140" stroke-dasharray="2 4"></line></g>
+</svg>
+<sc-if value="{{faceScanning}}" hint-placeholder-val="{{false}}"><div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#f4f4f2" class="m">Mapping your features<span class="dot">…</span></div></sc-if>
+</div>
+<sc-if value="{{faceIntro}}" hint-placeholder-val="{{true}}">
+<p class="b" style="font-size:15px;line-height:1.55;margin:14px 0">Look straight at the camera, hair back, no glasses. The scan runs on your phone and nothing is uploaded.</p>
+<button class="btn" onClick="{{scanFace}}">Scan my face</button>
+</sc-if>
+<sc-if value="{{faceDone}}" hint-placeholder-val="{{false}}">
+<div style="border-top:1px solid #111;margin-top:14px">
+<sc-for list="{{faceRows}}" as="p" hint-placeholder-count="5">
+<div class="hl" style="padding:12px 0"><span class="m" style="display:block">{{p.k}}</span><span class="b" style="font-size:14px;line-height:1.5">{{p.v}}</span></div>
+</sc-for>
+</div>
+<button class="m" onClick="{{resetFace}}" style="min-height:44px;margin-top:6px;text-decoration:underline;text-underline-offset:4px">Scan again</button>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{vChinese}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:6px 24px 36px">
+<p class="m" style="margin:0 0 8px;color:#5f5f5b">Chinese zodiac · born {{cyear}}</p>
+<h2 class="s" style="font-size:52px;line-height:1;margin:0 0 14px">{{element}} {{animal}}.</h2>
+<p class="b" style="font-size:16px;line-height:1.6;margin:0 0 18px">{{animalLine}}</p>
+<div style="border-top:1px solid #111">
+<div class="hl" style="display:flex;justify-content:space-between;align-items:baseline;padding:12px 0"><span class="m" style="color:#5f5f5b">This year</span><span class="s" style="font-size:22px">Fire Horse, until 5 Feb 2027</span></div>
+<div class="hl" style="display:flex;justify-content:space-between;align-items:baseline;padding:12px 0"><span class="m" style="color:#5f5f5b">Next year</span><span class="s" style="font-size:22px">Fire Goat, from 6 Feb 2027</span></div>
+<div class="hl" style="display:flex;justify-content:space-between;align-items:baseline;padding:12px 0"><span class="m" style="color:#5f5f5b">Best allies</span><span class="s" style="font-size:22px">{{allies}}</span></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{vSettings}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="padding:6px 24px 36px">
+<h2 class="s" style="font-size:42px;line-height:1.02;margin:0 0 16px">Birth data and settings</h2>
+<div style="border-top:1px solid #111">
+<sc-for list="{{settings}}" as="s" hint-placeholder-count="8">
+<button class="hl" onClick="{{s.tap}}" style="width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0"><span class="m" style="color:#5f5f5b">{{s.k}}</span><span class="m" style="text-align:right">{{s.v}}</span></button>
+</sc-for>
+</div>
+<button class="btn" onClick="{{restart}}" style="margin-top:22px">Restart onboarding</button>
+</div>
+</sc-if>
+
+<sc-if value="{{showChips}}" hint-placeholder-val="{{true}}">
+<div style="padding:0 24px 40px">
+<div style="border-top:1px solid #111;padding-top:14px">
+<p class="m" style="margin:0 0 4px;display:flex;align-items:center;gap:6px"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0l1.3 4.7L12 6l-4.7 1.3L6 12 4.7 7.3 0 6l4.7-1.3z" fill="#111"></path></svg>Ask about this</p>
+<sc-for list="{{chips}}" as="q" hint-placeholder-count="3">
+<button class="b" onClick="{{q.ask}}" style="display:block;width:100%;padding:11px 0;font-size:15px;line-height:1.4;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#9a9a96">{{q.q}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+<nav aria-label="Sections" style="flex:none;height:calc(54px + var(--bot));border-top:1px solid #dcdcd8;background:#f4f4f2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 8px var(--bot);box-sizing:border-box">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<button class="m" onClick="{{n.pick}}" style="height:54px;color:{{n.color}};text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px"><span>{{n.label}}</span><span style="width:4px;height:4px;border-radius:2px;background:{{n.dot}}"></span></button>
+</sc-for>
+</nav>
+</div>
+</sc-if>
+
+<sc-if value="{{askOpen}}" hint-placeholder-val="{{false}}">
+<div class="stars fade" style="position:absolute;inset:0;z-index:30;color:#f4f4f2;display:flex;flex-direction:column;padding:var(--top) 0 var(--bot);box-sizing:border-box">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 18px 10px">
+<button aria-label="Close" onClick="{{closeAsk}}" class="m" style="width:44px;height:44px;border:1px solid #f4f4f2;display:flex;align-items:center;justify-content:center;font-size:14px">X</button>
+<span class="m" style="font-size:13px">Ask the sky</span>
+<span class="m" aria-label="Free questions left" style="width:44px;height:44px;border:1px solid #f4f4f2;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:13px">{{freeLabel}}</span>
+</div>
+<p class="m" style="margin:0 24px 10px;color:#b9b9b4;font-size:11px;text-align:center">Reading from {{askCtxLabel}}</p>
+<div class="sc" ref="{{setAskEl}}" style="flex:1;min-height:0;padding:6px 22px">
+<sc-if value="{{askEmpty}}" hint-placeholder-val="{{true}}">
+<div style="text-align:center;padding-top:22px">
+<p class="s" style="font-size:34px;line-height:1.1;margin:0 0 20px">What do you want to know, {{name}}?</p>
+<sc-for list="{{askSugs}}" as="q" hint-placeholder-count="5">
+<button class="m" onClick="{{q.ask}}" style="display:block;width:100%;min-height:50px;text-decoration:underline;text-underline-offset:5px;line-height:1.5">{{q.q}}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-for list="{{msgs}}" as="m" hint-placeholder-count="1">
+<div style="border:1px solid #f4f4f2;margin-bottom:14px;background:rgba(11,11,11,.85)">
+<div style="padding:12px 14px;border-bottom:1px solid #f4f4f2;text-align:center"><span class="m" style="font-size:11px;color:#b9b9b4;display:block">You asked</span><span class="m" style="font-size:13px">"{{m.q}}"</span></div>
+<sc-if value="{{m.done}}" hint-placeholder-val="{{true}}">
+<div style="display:grid;grid-template-columns:96px minmax(0,1fr);border-bottom:1px solid #f4f4f2">
+<div style="border-right:1px solid #f4f4f2;display:flex;align-items:center;justify-content:center;height:96px"><svg width="70" height="70" viewBox="0 0 70 70" aria-hidden="true"><line x1="10" y1="16" x2="60" y2="54" stroke="#f4f4f2" stroke-width=".7"></line><circle cx="10" cy="16" r="6" fill="url(#sph)"></circle><circle cx="35" cy="35" r="10" fill="url(#sph)" filter="url(#grain)"></circle><circle cx="60" cy="54" r="6" fill="url(#sph)"></circle></svg></div>
+<div class="m" style="padding:10px 12px;font-size:11px;line-height:1.5;display:flex;align-items:center">{{m.basis}}</div>
+</div>
+<p class="b" style="margin:0;padding:14px;font-size:15px;line-height:1.6">{{m.a}}</p>
+<p class="b" style="margin:0;padding:0 14px 12px;font-size:11.5px;line-height:1.45;color:#b9b9b4;font-style:italic">Astrology describes weather, not fate. You still choose what to do with it.</p>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{thinking}}" hint-placeholder-val="{{false}}">
+<p class="m" style="text-align:center;margin:8px 0 18px">Reading your chart<span class="dot">…</span></p>
+</sc-if>
+</div>
+<form onSubmit="{{sendDraft}}" style="display:flex;gap:10px;padding:10px 18px 0;border-top:1px solid #3a3a38">
+<label for="ask-in" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Your question</label>
+<input id="ask-in" class="m" value="{{draft}}" onChange="{{onDraft}}" placeholder="ASK ANYTHING…" style="flex:1;height:48px;font-size:14px;color:#f4f4f2">
+<button type="submit" class="m" style="height:48px;padding:0 18px;background:#f4f4f2;color:#111;font-size:13px">Ask</button>
+</form>
+</div>
+</sc-if>
+
+<sc-if value="{{paywall}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end">
+<div class="fade" style="width:100%;background:#f4f4f2;border-radius:24px 24px 0 0;padding:14px 24px 38px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:center"><button class="m" onClick="{{closePay}}" style="height:44px">Not now</button><span class="m">Astro+</span><span style="width:60px"></span></div>
+<h2 class="s" style="font-size:40px;line-height:1.02;margin:8px 0 14px;text-align:center">See all of it.</h2>
+<div style="display:grid;gap:8px;margin-bottom:16px">
+<sc-for list="{{perks}}" as="p" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:baseline"><span class="s" style="font-size:18px">+</span><span class="b" style="font-size:14.5px;line-height:1.45">{{p.t}}</span></div>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<sc-for list="{{plans}}" as="p" hint-placeholder-count="2">
+<button onClick="{{p.pick}}" style="position:relative;border:{{p.border}};padding:14px 12px;text-align:left;background:#fff"><span class="s" style="font-size:28px;display:block">{{p.price}}</span><span class="m" style="font-size:11px">{{p.label}}</span><span class="m" style="position:absolute;top:-10px;right:8px;font-size:10px;background:#111;color:#f4f4f2;padding:2px 6px;opacity:{{p.badge}}">Save 50%</span></button>
+</sc-for>
+</div>
+<button class="btn" onClick="{{subscribe}}" style="margin-top:14px">Start 7-day free trial</button>
+<p class="b" style="font-size:12px;color:#5f5f5b;text-align:center;margin:10px 0 0">{{planNote}}</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}">
+<div class="fade m" style="position:absolute;left:24px;right:24px;bottom:104px;z-index:50;background:#111;color:#f4f4f2;padding:16px 18px;font-size:12px">{{toast}}</div>
+</sc-if>
+
+<div class="dv-home" style="position:absolute;bottom:8px;left:131px;width:140px;height:5px;border-radius:3px;background:{{homeColor}};z-index:60"></div>
+</div>
+</div>
+</div>
+</div>
+</template>
+<script src="runtime.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
