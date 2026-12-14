@@ -80,6 +80,7 @@ html.phone #ask-in,html.phone #jr{font-size:16px!important}
 <p class="desk-note">Best on a phone: open this link there, then use Share → Add to Home Screen to run it full screen like an app.</p>
 <template id="tpl">
 
+
 <div class="dv-root" style="width:520px;height:1000px;background:#e4e3de;display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <radialGradient id="sph" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fbfbfa"></stop><stop offset=".55" stop-color="#9c9c98"></stop><stop offset="1" stop-color="#1e1e1e"></stop></radialGradient>
@@ -171,13 +172,13 @@ html.phone #ask-in,html.phone #jr{font-size:16px!important}
 <h2 class="s" style="font-size:40px;line-height:1.02;margin:0 0 22px">Which lenses speak to you?</h2>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
 <sc-for list="{{lensChips}}" as="c" hint-placeholder-count="6">
-<button onClick="{{c.toggle}}" style="min-height:56px;padding:10px 12px;border:1px solid #111;background:{{c.bg}};color:{{c.fg}};display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px"><span class="s" style="font-size:21px;line-height:1.1">{{c.label}}</span><span class="m" style="font-size:10px;opacity:.75">{{c.sub}}</span></button>
+<button onClick="{{c.toggle}}" style="min-height:56px;padding:10px 12px;border:1px solid #111;background:{{c.bg}};color:{{c.fg}};display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px"><span class="s" style="font-size:21px;line-height:1.1">{{c.label}}</span><span class="m" style="font-size:10px;opacity:.75">{{c.sub}}</span></button>
 </sc-for>
 </div>
 <p class="m" style="margin:26px 0 10px;color:#5f5f5b">How should we talk to you?</p>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #111">
 <sc-for list="{{tones}}" as="t" hint-placeholder-count="3">
-<button class="m" onClick="{{t.pick}}" style="height:46px;background:{{t.bg}};color:{{t.fg}}">{{t.label}}</button>
+<button class="m" onClick="{{t.pick}}" style="height:46px;display:flex;align-items:center;justify-content:center;text-align:center;background:{{t.bg}};color:{{t.fg}}">{{t.label}}</button>
 </sc-for>
 </div>
 <p class="b" style="font-size:14px;color:#5f5f5b;margin:12px 0 0;line-height:1.5">{{toneSample}}</p>
@@ -746,8 +747,8 @@ html.phone #ask-in,html.phone #jr{font-size:16px!important}
 </div>
 </div>
 </template>
-<script>window.ASTRO_VERSION = "20261211-002215";</script>
-<script src="runtime.js?v=20261211-002215"></script>
-<script src="app.js?v=20261211-002215"></script>
+<script>window.ASTRO_VERSION = "20261214-203719";</script>
+<script src="runtime.js?v=20261214-203719"></script>
+<script src="app.js?v=20261214-203719"></script>
 </body>
 </html>
